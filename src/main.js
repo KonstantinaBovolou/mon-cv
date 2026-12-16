@@ -4,6 +4,20 @@ import AOS from 'aos'
 import 'aos/dist/aos.css'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import {
+  BriefcaseBusiness,
+  createIcons,
+  FolderKanban,
+  GraduationCap,
+  Languages,
+  Lightbulb,
+  Link,
+  Mail,
+  MessageCircle,
+  Phone,
+  UserRound,
+  Wrench,
+} from 'lucide'
 
 const dataElement = document.querySelector('#cv-data')
 if (!dataElement) {
@@ -27,6 +41,9 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character
   '"': '&quot;',
   "'": '&#39;',
 })[character])
+
+const icon = (name, className = 'section-icon') =>
+  `<i class="${className}" data-lucide="${name}" aria-hidden="true"></i>`
 
 const renderTags = (tags) => tags.length
   ? `<div class="tag-list">${tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div>`
@@ -60,7 +77,7 @@ const renderEducation = (education) => `
 const renderProjects = () => cv.projects.length
   ? `
     <section class="section projects-section" id="projets">
-      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.projectsNumber)}</span> ${escapeHtml(cv.labels.projects)}</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.projectsNumber)}</span> ${icon('folder-kanban')} ${escapeHtml(cv.labels.projects)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
           <p class="section-kicker">${escapeHtml(cv.sections.projectsKicker)}</p>
@@ -94,33 +111,33 @@ const renderPrintResume = () => `
     <div class="print-columns">
       <aside class="print-sidebar">
         <section class="print-block">
-          <h2>${escapeHtml(cv.labels.contact)}</h2>
+          <h2>${icon('message-circle')}${escapeHtml(cv.labels.contact)}</h2>
           <ul class="print-contact-list">
-            <li><a href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.contact.email)}</a></li>
-            <li><a href="tel:${escapeHtml(cv.contact.phoneLink)}">${escapeHtml(cv.contact.phone)}</a></li>
-            <li><a href="${escapeHtml(linkedinUrl)}">${escapeHtml(cv.contact.linkedinLabel)}</a></li>
+            <li><a href="mailto:${escapeHtml(cv.contact.email)}">${icon('mail', 'contact-icon')}${escapeHtml(cv.contact.email)}</a></li>
+            <li><a href="tel:${escapeHtml(cv.contact.phoneLink)}">${icon('phone', 'contact-icon')}${escapeHtml(cv.contact.phone)}</a></li>
+            <li><a href="${escapeHtml(linkedinUrl)}">${icon('link', 'contact-icon')}${escapeHtml(cv.contact.linkedinLabel)}</a></li>
           </ul>
         </section>
         <section class="print-block">
-          <h2>${escapeHtml(cv.labels.skills)}</h2>
+          <h2>${icon('lightbulb')}${escapeHtml(cv.labels.skills)}</h2>
           <ul>${cv.printSkills.map((skill) => `<li><strong>${escapeHtml(skill.title)}</strong><span>${escapeHtml(skill.details)}</span></li>`).join('')}</ul>
         </section>
         <section class="print-block">
-          <h2>${escapeHtml(cv.labels.languages)}</h2>
+          <h2>${icon('languages')}${escapeHtml(cv.labels.languages)}</h2>
           <ul>${cv.languages.map((language) => `<li><strong>${escapeHtml(language.name)}</strong><span>${escapeHtml(language.level)}</span></li>`).join('')}</ul>
         </section>
         <section class="print-block">
-          <h2>${escapeHtml(cv.labels.tools)}</h2>
+          <h2>${icon('wrench')}${escapeHtml(cv.labels.tools)}</h2>
           <ul>${cv.tools.map((tool) => `<li>${escapeHtml(tool)}</li>`).join('')}</ul>
         </section>
       </aside>
       <div class="print-main">
         <section class="print-block print-profile">
-          <h2>${escapeHtml(cv.labels.profile)}</h2>
+          <h2>${icon('user-round')}${escapeHtml(cv.labels.profile)}</h2>
           <p>${escapeHtml(cv.identity.summary)}</p>
         </section>
         <section class="print-block">
-          <h2>${escapeHtml(cv.labels.experience)}</h2>
+          <h2>${icon('briefcase-business')}${escapeHtml(cv.labels.experience)}</h2>
           ${cv.experiences.map((experience) => `
             <article class="print-item">
               <p class="print-meta">${escapeHtml(experience.dates)} · ${escapeHtml(experience.location)}</p>
@@ -131,7 +148,7 @@ const renderPrintResume = () => `
           `).join('')}
         </section>
         <section class="print-block">
-          <h2>${escapeHtml(cv.labels.education)}</h2>
+          <h2>${icon('graduation-cap')}${escapeHtml(cv.labels.education)}</h2>
           ${cv.education.map((education) => `
             <article class="print-item print-education">
               <p class="print-meta">${escapeHtml(education.dates)}</p>
@@ -144,7 +161,7 @@ const renderPrintResume = () => `
         </section>
         ${cv.projects.length ? `
           <section class="print-block">
-            <h2>${escapeHtml(cv.labels.projects)}</h2>
+            <h2>${icon('folder-kanban')}${escapeHtml(cv.labels.projects)}</h2>
             ${cv.projects.map((project) => `
               <article class="print-item">
                 <h3>${escapeHtml(project.title)}</h3>
@@ -201,7 +218,7 @@ app.innerHTML = `
     </section>
 
     <section class="section profile-section" id="profil">
-      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.profileNumber)}</span> ${escapeHtml(cv.labels.profile)}</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.profileNumber)}</span> ${icon('user-round')} ${escapeHtml(cv.labels.profile)}</div>
       <div class="profile-content" data-aos="fade-up" data-aos-delay="100">
         <p class="section-kicker">${escapeHtml(cv.identity.profileKicker)}</p>
         <h2>${escapeHtml(cv.identity.profileHeading)}<br /><em>${escapeHtml(cv.identity.profileAccent)}</em></h2>
@@ -213,7 +230,7 @@ app.innerHTML = `
     </section>
 
     <section class="section experience-section" id="experience">
-      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.experienceNumber)}</span> ${escapeHtml(cv.labels.experience)}</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.experienceNumber)}</span> ${icon('briefcase-business')} ${escapeHtml(cv.labels.experience)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
           <p class="section-kicker">${escapeHtml(cv.sections.experienceKicker)}</p>
@@ -227,7 +244,7 @@ app.innerHTML = `
     </section>
 
     <section class="section education-section" id="formation">
-      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.educationNumber)}</span> ${escapeHtml(cv.labels.education)}</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.educationNumber)}</span> ${icon('graduation-cap')} ${escapeHtml(cv.labels.education)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
           <p class="section-kicker">${escapeHtml(cv.sections.educationKicker)}</p>
@@ -246,7 +263,7 @@ app.innerHTML = `
     ${renderProjects()}
 
     <section class="section skills-section" id="competences">
-      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.skillsNumber)}</span> ${escapeHtml(cv.labels.skills)}</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.skillsNumber)}</span> ${icon('lightbulb')} ${escapeHtml(cv.labels.skills)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
           <p class="section-kicker">${escapeHtml(cv.sections.skillsKicker)}</p>
@@ -261,7 +278,7 @@ app.innerHTML = `
     </section>
 
     <section class="section language-section" id="langues">
-      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.languagesNumber)}</span> ${escapeHtml(cv.labels.languages)}</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.languagesNumber)}</span> ${icon('languages')} ${escapeHtml(cv.labels.languages)}</div>
       <div class="section-main language-content" data-aos="fade-up" data-aos-delay="100">
         <div class="section-heading">
           <p class="section-kicker">${escapeHtml(cv.sections.languagesKicker)}</p>
@@ -281,15 +298,15 @@ app.innerHTML = `
 
     <footer class="contact-section" id="contact">
       <div class="footer-top" data-aos="fade-up">
-        <p class="section-kicker">${escapeHtml(cv.sections.contactNumber)} · ${escapeHtml(cv.labels.contact)}</p>
+        <p class="section-kicker">${icon('message-circle')}${escapeHtml(cv.sections.contactNumber)} · ${escapeHtml(cv.labels.contact)}</p>
         <h2>${escapeHtml(cv.sections.contactKicker)}<br /><em>${escapeHtml(cv.sections.contactAccent)}</em></h2>
         <p class="footer-note">${escapeHtml(cv.sections.contactAvailability)}</p>
-        <a class="button button-light" href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.labels.contactEmailAction)} <span aria-hidden="true">↗</span></a>
+        <a class="button button-light" href="mailto:${escapeHtml(cv.contact.email)}"><span class="button-label">${icon('mail', 'contact-icon')}${escapeHtml(cv.labels.contactEmailAction)}</span><span aria-hidden="true">↗</span></a>
       </div>
       <div class="footer-bottom">
-        <a class="footer-email" href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.contact.email)}</a>
-        <a href="tel:${escapeHtml(cv.contact.phoneLink)}">${escapeHtml(cv.contact.phone)}</a>
-        <a href="${escapeHtml(linkedinUrl)}" target="_blank" rel="noreferrer">${escapeHtml(cv.contact.linkedinLabel)} <span aria-hidden="true">↗</span></a>
+        <a class="footer-email" href="mailto:${escapeHtml(cv.contact.email)}">${icon('mail', 'contact-icon')}${escapeHtml(cv.contact.email)}</a>
+        <a href="tel:${escapeHtml(cv.contact.phoneLink)}">${icon('phone', 'contact-icon')}${escapeHtml(cv.contact.phone)}</a>
+        <a href="${escapeHtml(linkedinUrl)}" target="_blank" rel="noreferrer">${icon('link', 'contact-icon')}${escapeHtml(cv.contact.linkedinLabel)} <span aria-hidden="true">↗</span></a>
         <span class="copyright">${escapeHtml(cv.labels.copyright)}</span>
         <a href="/mentions-legales.html">${escapeHtml(cv.labels.legalLink)}</a>
       </div>
@@ -297,6 +314,26 @@ app.innerHTML = `
   </main>
   ${renderPrintResume()}
 `
+
+createIcons({
+  icons: {
+    BriefcaseBusiness,
+    FolderKanban,
+    GraduationCap,
+    Languages,
+    Lightbulb,
+    Link,
+    Mail,
+    MessageCircle,
+    Phone,
+    UserRound,
+    Wrench,
+  },
+  attrs: { 'stroke-width': 1.75 },
+})
+document.querySelectorAll('.section-icon, .contact-icon').forEach((iconElement) => {
+  iconElement.setAttribute('aria-hidden', 'true')
+})
 
 document.querySelector('.print-button').addEventListener('click', () => window.print())
 

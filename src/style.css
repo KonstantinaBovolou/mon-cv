@@ -140,6 +140,9 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
 .section { width: min(1200px, calc(100% - 96px)); margin: 0 auto; padding: 104px 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 60px; border-top: 1px solid var(--line); }
 .section-label { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .section-label span { margin-right: 12px; color: var(--accent); }
+.section-icon, .contact-icon { display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; color: var(--accent); stroke-width: 1.75; vertical-align: -.16em; }
+.section-icon { margin-right: 6px; }
+.contact-icon { margin-right: 7px; }
 .profile-section { padding-top: 93px; padding-bottom: 112px; }
 .profile-content { max-width: 800px; }
 .section-kicker { margin-bottom: 21px; }
@@ -209,10 +212,12 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
 .footer-top h2 { font-size: clamp(55px, 8vw, 93px); }
 .footer-top h2 em { color: var(--color-copper-bright); }
 .footer-note { margin: 22px 0 25px; color: var(--color-blush); font-size: 12px; }
+.button-label { display: inline-flex; align-items: center; gap: 8px; }
 .button-light { background: var(--paper); color: var(--ink); }
 .button-light:hover { background: var(--color-copper-bright); color: var(--ink); }
 .footer-bottom { min-height: 75px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--color-white-border); color: var(--color-blush); font-size: 10px; }
-.footer-bottom a { transition: color .2s ease; }
+.footer-bottom a { display: inline-flex; align-items: center; gap: 7px; transition: color .2s ease; }
+.footer-bottom .contact-icon { margin-right: 0; }
 .footer-bottom a:hover { color: var(--color-paper-bright); }
 .footer-bottom a span { color: var(--color-copper-bright); }
 .copyright { color: var(--color-blush); }
@@ -260,11 +265,14 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
   .print-sidebar { padding: 2mm; background: var(--color-print-surface); }
   .print-block { min-width: 0; margin-bottom: 2.4mm; }
   .print-block h2 { margin: 0 0 1.1mm; padding-bottom: .5mm; border-bottom: .25mm solid var(--color-copper); color: var(--color-burgundy); font-size: 10pt; line-height: 1.1; break-after: avoid; page-break-after: avoid; }
+  .print-block h2 .section-icon { width: 3mm; height: 3mm; margin-right: 1mm; }
   .print-block p { margin: 0; }
   .print-block ul { margin: .7mm 0 0; padding-left: 3.5mm; }
   .print-block li { margin: 0 0 .6mm; break-inside: avoid; page-break-inside: avoid; }
   .print-contact-list { padding: 0 !important; list-style: none; }
   .print-contact-list li { overflow-wrap: anywhere; }
+  .print-contact-list a { display: flex; align-items: center; gap: 1mm; }
+  .print-contact-list .contact-icon { width: 3mm; height: 3mm; margin: 0; }
   .print-resume a { color: inherit; text-decoration: none; }
   .print-sidebar .print-block li strong, .print-sidebar .print-block li span { display: block; }
   .print-sidebar .print-block li span { color: var(--color-print-muted); }
