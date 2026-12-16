@@ -1,205 +1,293 @@
 import './style.css'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
-import photo from './assets/photo.jpg'
 
-document.querySelector('#app').innerHTML = `
+const dataElement = document.querySelector('#cv-data')
+if (!dataElement) {
+  throw new Error('CV data block #cv-data is missing from index.html')
+}
+
+const cv = JSON.parse(dataElement.textContent)
+const app = document.querySelector('#app')
+if (!app) {
+  throw new Error('Application root #app is missing from index.html')
+}
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+})[character])
+
+const renderTags = (tags) => tags.length
+  ? `<div class="tag-list">${tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div>`
+  : ''
+
+const renderDetails = (details) => `<ul>${details.map((detail) => `<li>${escapeHtml(detail)}</li>`).join('')}</ul>`
+
+const renderNavigation = () => cv.navigation
+  .filter((item) => item.id !== 'projets' || cv.projects.length > 0)
+  .map((item) => `<a href="#${escapeHtml(item.id)}">${escapeHtml(item.label)}</a>`)
+  .join('')
+
+const renderExperience = (experience) => `
+  <article class="job-card" data-aos="fade-up">
+    <div class="job-meta"><span>${escapeHtml(experience.dates)}</span><span>${escapeHtml(experience.location)}</span></div>
+    <h3>${escapeHtml(experience.title)}</h3>
+    ${experience.organization ? `<p class="company">${escapeHtml(experience.organization)}</p>` : ''}
+    ${renderDetails(experience.details)}
+    ${renderTags(experience.tags)}
+  </article>
+`
+
+const renderEducation = (education) => `
+  <article class="education-item">
+    <span class="education-year">${escapeHtml(education.dates)}</span>
+    <div><h3>${escapeHtml(education.title)}</h3><p>${escapeHtml(education.institution)}</p></div>
+    <span class="education-arrow" aria-hidden="true">↗</span>
+  </article>
+`
+
+const renderProjects = () => cv.projects.length
+  ? `
+    <section class="section projects-section" id="projets">
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.projectsNumber)}</span> ${escapeHtml(cv.labels.projects)}</div>
+      <div class="section-main">
+        <div class="section-heading" data-aos="fade-up">
+          <p class="section-kicker">${escapeHtml(cv.sections.projectsKicker)}</p>
+          <h2>${escapeHtml(cv.sections.projectsHeading)}<br /><em>${escapeHtml(cv.sections.projectsAccent)}</em></h2>
+        </div>
+        <div class="project-grid">
+          ${cv.projects.map((project) => `
+            <article class="project-card" data-aos="fade-up">
+              <p class="project-context">${escapeHtml(project.context)}</p>
+              <h3>${escapeHtml(project.title)}</h3>
+              ${renderDetails(project.details)}
+              ${renderTags(project.tags)}
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `
+  : ''
+
+const renderPrintResume = () => `
+  <article class="print-resume" aria-label="${escapeHtml(cv.meta.title)}">
+    <header class="print-header">
+      <img class="print-photo" src="${escapeHtml(cv.identity.photo)}" alt="${escapeHtml(cv.identity.imageAlt)}" />
+      <div>
+        <h1>${escapeHtml(cv.identity.firstName)} ${escapeHtml(cv.identity.lastName)}</h1>
+        <p class="print-title">${cv.identity.titleLines.map(escapeHtml).join(' · ')}</p>
+        <p class="print-availability">${escapeHtml(cv.identity.availability)}</p>
+      </div>
+    </header>
+    <div class="print-columns">
+      <aside class="print-sidebar">
+        <section class="print-block">
+          <h2>${escapeHtml(cv.labels.contact)}</h2>
+          <ul class="print-contact-list">
+            <li><a href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.contact.email)}</a></li>
+            <li><a href="tel:${escapeHtml(cv.contact.phoneLink)}">${escapeHtml(cv.contact.phone)}</a></li>
+            <li><a href="${escapeHtml(cv.contact.linkedin)}">${escapeHtml(cv.contact.linkedinLabel)}</a></li>
+          </ul>
+        </section>
+        <section class="print-block">
+          <h2>${escapeHtml(cv.labels.skills)}</h2>
+          <ul>${cv.printSkills.map((skill) => `<li><strong>${escapeHtml(skill.title)}</strong><span>${escapeHtml(skill.details)}</span></li>`).join('')}</ul>
+        </section>
+        <section class="print-block">
+          <h2>${escapeHtml(cv.labels.languages)}</h2>
+          <ul>${cv.languages.map((language) => `<li><strong>${escapeHtml(language.name)}</strong><span>${escapeHtml(language.level)}</span></li>`).join('')}</ul>
+        </section>
+        <section class="print-block">
+          <h2>${escapeHtml(cv.labels.tools)}</h2>
+          <ul>${cv.tools.map((tool) => `<li>${escapeHtml(tool)}</li>`).join('')}</ul>
+        </section>
+      </aside>
+      <div class="print-main">
+        <section class="print-block print-profile">
+          <h2>${escapeHtml(cv.labels.profile)}</h2>
+          <p>${escapeHtml(cv.identity.summary)}</p>
+        </section>
+        <section class="print-block">
+          <h2>${escapeHtml(cv.labels.experience)}</h2>
+          ${cv.experiences.map((experience) => `
+            <article class="print-item">
+              <p class="print-meta">${escapeHtml(experience.dates)} · ${escapeHtml(experience.location)}</p>
+              <h3>${escapeHtml(experience.title)}</h3>
+              ${experience.organization ? `<p class="print-organization">${escapeHtml(experience.organization)}</p>` : ''}
+              ${renderDetails(experience.details)}
+            </article>
+          `).join('')}
+        </section>
+        <section class="print-block">
+          <h2>${escapeHtml(cv.labels.education)}</h2>
+          ${cv.education.map((education) => `
+            <article class="print-item print-education">
+              <p class="print-meta">${escapeHtml(education.dates)}</p>
+              <h3>${escapeHtml(education.title)}</h3>
+              <p class="print-organization">${escapeHtml(education.institution)}</p>
+            </article>
+          `).join('')}
+          <h3 class="print-subheading">${escapeHtml(cv.labels.trainingAndCertifications)}</h3>
+          <ul>${cv.training.map((item) => `<li><strong>${escapeHtml(item.title)}</strong> · ${escapeHtml(item.details)}</li>`).join('')}</ul>
+        </section>
+        ${cv.projects.length ? `
+          <section class="print-block">
+            <h2>${escapeHtml(cv.labels.projects)}</h2>
+            ${cv.projects.map((project) => `
+              <article class="print-item">
+                <h3>${escapeHtml(project.title)}</h3>
+                <p class="print-organization">${escapeHtml(project.context)}</p>
+                ${renderDetails(project.details)}
+              </article>
+            `).join('')}
+          </section>
+        ` : ''}
+      </div>
+    </div>
+  </article>
+`
+
+document.documentElement.lang = cv.meta.language
+document.title = cv.meta.title
+document.querySelector('meta[name="description"]')?.setAttribute('content', cv.meta.description)
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', cv.meta.themeColor)
+
+app.innerHTML = `
   <main class="min-h-screen">
     <header class="site-header">
-      <a class="brand" href="#accueil" aria-label="Retour en haut de page">KB<span>.</span></a>
-      <nav aria-label="Navigation principale">
-        <a href="#profil">Profil</a>
-        <a href="#experience">Expériences</a>
-        <a href="#formation">Formation</a>
-        <a class="nav-contact" href="#contact">Me contacter <span aria-hidden="true">↗</span></a>
+      <a class="brand" href="#accueil" aria-label="${escapeHtml(cv.labels.brandAria)}">${escapeHtml(cv.identity.monogram)}<span>${escapeHtml(cv.identity.brandMark)}</span></a>
+      <nav aria-label="${escapeHtml(cv.labels.navigationAria)}">
+        ${renderNavigation()}
       </nav>
+      <button class="print-button" type="button" aria-label="${escapeHtml(cv.labels.printAria)}">
+        <span class="print-label">${escapeHtml(cv.labels.print)}</span>
+        <span class="print-short">${escapeHtml(cv.labels.printShort)}</span>
+      </button>
     </header>
 
     <section class="hero" id="accueil">
       <div class="hero-copy" data-aos="fade-up">
-        <p class="eyebrow"><span class="status-dot"></span> À la recherche d'un stage · 6 mois</p>
+        <p class="eyebrow"><span class="status-dot"></span> ${escapeHtml(cv.identity.availability)}</p>
         <div class="hero-identity">
-          <img class="portrait" src="${photo}" alt="Portrait de Konstantina Bovolou" width="144" height="144" fetchpriority="high" />
-          <h1>Konstantina<br /><span>Bovolou</span></h1>
+          <img class="portrait" src="${escapeHtml(cv.identity.photo)}" alt="${escapeHtml(cv.identity.imageAlt)}" width="144" height="144" fetchpriority="high" />
+          <h1>${escapeHtml(cv.identity.firstName)}<br /><span>${escapeHtml(cv.identity.lastName)}</span></h1>
         </div>
-        <p class="hero-title">Stratégie &amp; management<br class="desktop-break" /> à l'international</p>
-        <p class="hero-intro">Étudiante à l'Université Paris-Saclay, je m'intéresse aux projets à impact, à la coopération internationale et à l'analyse stratégique.</p>
-        <a class="button button-primary" href="#contact">Échangeons <span aria-hidden="true">↗</span></a>
+        <p class="hero-title">${cv.identity.titleLines.map(escapeHtml).join('<br />')}</p>
+        <p class="hero-intro">${escapeHtml(cv.identity.intro)}</p>
+        <a class="button button-primary" href="#contact">${escapeHtml(cv.labels.contactAction)} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="hero-aside" data-aos="fade-left" data-aos-delay="150">
-        <span class="hero-index">01 / 06</span>
+        <span class="hero-index">${escapeHtml(cv.sections.heroIndex)}</span>
         <div class="hero-mark" aria-hidden="true">
           <span class="mark-circle"></span>
           <span class="mark-line"></span>
-          <span class="mark-caption">Curiosité<br />&amp; impact</span>
+          <span class="mark-caption">${escapeHtml(cv.labels.heroMarkLine1)}<br />${escapeHtml(cv.labels.heroMarkLine2)}</span>
         </div>
-        <p>Basée à Paris<br />Mobile à l'international</p>
+        <p>${escapeHtml(cv.identity.location)}<br />${escapeHtml(cv.identity.mobility)}</p>
       </div>
-      <a class="scroll-cue" href="#profil"><span></span> Défiler pour découvrir</a>
+      <a class="scroll-cue" href="#profil"><span></span> ${escapeHtml(cv.labels.scroll)}</a>
     </section>
 
     <section class="section profile-section" id="profil">
-      <div class="section-label" data-aos="fade-up"><span>01</span> Profil</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.profileNumber)}</span> ${escapeHtml(cv.labels.profile)}</div>
       <div class="profile-content" data-aos="fade-up" data-aos-delay="100">
-        <p class="section-kicker">Une approche globale, une attention au détail.</p>
-        <h2>Faire avancer les projets<br />qui <em>comptent.</em></h2>
+        <p class="section-kicker">${escapeHtml(cv.identity.profileKicker)}</p>
+        <h2>${escapeHtml(cv.identity.profileHeading)}<br /><em>${escapeHtml(cv.identity.profileAccent)}</em></h2>
         <div class="profile-bottom">
-          <p>Formée au pilotage stratégique, à la gestion de projets complexes et à l'analyse de marché, j'allie expérience de terrain et compréhension des enjeux internationaux. Mon parcours m'a menée de la diplomatie et des organisations internationales au conseil et à la gestion de comptes.</p>
-          <div class="profile-note"><span class="note-icon">✳</span><p>Prochaine étape<br /><strong>Stage de 6 mois<br />dès le 1er mars 2027</strong></p></div>
+          <p>${escapeHtml(cv.identity.summary)}</p>
+          <div class="profile-note"><span class="note-icon">✳</span><p>${escapeHtml(cv.labels.nextStep)}<br /><strong>${escapeHtml(cv.labels.stageDuration)}<br />${escapeHtml(cv.labels.stageStart)}</strong></p></div>
         </div>
       </div>
     </section>
 
     <section class="section experience-section" id="experience">
-      <div class="section-label" data-aos="fade-up"><span>02</span> Expériences</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.experienceNumber)}</span> ${escapeHtml(cv.labels.experience)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
-          <p class="section-kicker">Parcours professionnel</p>
-          <h2>Des idées aux<br /><em>résultats.</em></h2>
+          <p class="section-kicker">${escapeHtml(cv.sections.experienceKicker)}</p>
+          <h2>${escapeHtml(cv.sections.experienceHeading)}<br /><em>${escapeHtml(cv.sections.experienceAccent)}</em></h2>
         </div>
-        <div class="timeline">
-          <article class="job-card" data-aos="fade-up">
-            <div class="job-meta"><span>Avril 2025 — Août 2026</span><span>Athènes</span></div>
-            <h3>Junior Account Manager</h3>
-            <p class="company">Gravity the Newtons</p>
-            <ul>
-              <li>Gestion d'un portefeuille de 10 clients multisectoriels, avec des budgets pouvant atteindre 750&nbsp;000&nbsp;€ : Pfizer, Gilead, Amgen, Fourlis Group (IKEA, Intersport), Trade Estates et Foot Locker.</li>
-              <li>Traduction des objectifs clients en plans d'action, suivi des KPI et indicateurs d'impact, analyses de marché et coordination d'équipes transversales.</li>
-              <li>Projet phare : The Ellinikon, projet de régénération urbaine de Lamda Development. Planification opérationnelle, suivi budgétaire et coordination de parties prenantes en Europe, Amérique du Nord et Australie.</li>
-            </ul>
-            <div class="tag-list"><span>Gestion de comptes</span><span>Stratégie</span><span>Coordination</span></div>
-          </article>
-
-          <article class="job-card" data-aos="fade-up">
-            <div class="job-meta"><span>Mai 2024 — Mars 2025</span><span>Athènes</span></div>
-            <h3>Project Associate — World Bank Group</h3>
-            <p class="company">Kapa Research · Projet Enterprise Business, marché britannique</p>
-            <ul>
-              <li>Analyse de plus de 10&nbsp;000 entreprises britanniques, tous secteurs confondus, pour identifier les inefficacités de marché, les écarts de productivité et les freins à la croissance.</li>
-              <li>Élaboration de recommandations fondées sur les données, conformément aux méthodologies et standards du World Bank Group, au service d'un développement économique inclusif.</li>
-            </ul>
-            <div class="tag-list"><span>Analyse de données</span><span>Recherche</span><span>Développement économique</span></div>
-          </article>
-
-          <article class="job-card" data-aos="fade-up">
-            <div class="job-meta"><span>Octobre 2023 — Janvier 2024</span><span>Paris</span></div>
-            <h3>Stagiaire · Délégation permanente de la Grèce auprès de l'UNESCO</h3>
-            <ul>
-              <li>Veille et analyse sur le développement durable, l'environnement, l'éducation, l'égalité des genres et la jeunesse ; rédaction de notes, discours et présentations à destination de décideurs.</li>
-              <li>Coordination d'une équipe de quatre stagiaires lors de la 42ᵉ session de la Conférence générale de l'UNESCO, en lien direct avec l'Ambassadeur et deux diplomates ; participation aux négociations multilatérales.</li>
-              <li>Gestion de bout en bout du Prix UNESCO-Grèce « Melina Mercouri » et coordination d'événements, d'expositions et d'échanges culturels durant la présidence grecque du groupe des pays de l'UE.</li>
-            </ul>
-            <div class="tag-list"><span>Diplomatie</span><span>Gestion de projet</span><span>Événementiel</span></div>
-          </article>
-
-          <article class="job-card" data-aos="fade-up">
-            <div class="job-meta"><span>Mars 2023 — Juin 2024</span><span>Athènes</span></div>
-            <h3>Stagiaire · ELIAMEP EU YOUTH HUB</h3>
-            <p class="company">Département Réseaux sociaux &amp; Activités</p>
-            <ul>
-              <li>Conception et animation d'ateliers et d'événements de sensibilisation à l'engagement des jeunes.</li>
-              <li>Création de contenus engageants et coordination des équipes sur les réseaux sociaux.</li>
-            </ul>
-          </article>
-
-          <article class="job-card" data-aos="fade-up">
-            <div class="job-meta"><span>Octobre 2022 — Janvier 2023</span><span>Athènes</span></div>
-            <h3>Stagiaire · Ministère des Affaires étrangères</h3>
-            <p class="company">Direction des Relations extérieures de l'UE</p>
-            <ul>
-              <li>Contribution à des notes d'information, rapports et présentations sur les relations internationales, les politiques extérieures européennes et les affaires régionales.</li>
-              <li>Soutien à la gestion et à l'organisation de réunions et d'événements diplomatiques.</li>
-            </ul>
-          </article>
-        </div>
+        <div class="timeline">${cv.experiences.map(renderExperience).join('')}</div>
       </div>
     </section>
 
     <section class="section education-section" id="formation">
-      <div class="section-label" data-aos="fade-up"><span>03</span> Formation</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.educationNumber)}</span> ${escapeHtml(cv.labels.education)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
-          <p class="section-kicker">Apprendre, comprendre, agir</p>
-          <h2>Un parcours<br /><em>international.</em></h2>
+          <p class="section-kicker">${escapeHtml(cv.sections.educationKicker)}</p>
+          <h2>${escapeHtml(cv.sections.educationHeading)}<br /><em>${escapeHtml(cv.sections.educationAccent)}</em></h2>
         </div>
-        <div class="education-list" data-aos="fade-up" data-aos-delay="100">
-          <article class="education-item">
-            <span class="education-year">2026 — 2028</span>
-            <div><h3>Master 1 Stratégie et Management à l'International</h3><p>Université Paris-Saclay</p></div>
-            <span class="education-arrow" aria-hidden="true">↗</span>
-          </article>
-          <article class="education-item">
-            <span class="education-year">2019 — 2023</span>
-            <div><h3>Licence · Études internationales, européennes et régionales</h3><p>Université Panteion, Athènes</p></div>
-            <span class="education-arrow" aria-hidden="true">↗</span>
-          </article>
-          <article class="education-item">
-            <span class="education-year">Jan. — Juin 2022</span>
-            <div><h3>Programme Erasmus · Droit international et science politique</h3><p>Université Paris Nanterre</p></div>
-            <span class="education-arrow" aria-hidden="true">↗</span>
-          </article>
-        </div>
+        <div class="education-list" data-aos="fade-up" data-aos-delay="100">${cv.education.map(renderEducation).join('')}</div>
         <div class="additional-training" data-aos="fade-up">
           <div>
-            <p class="mini-heading">Séminaires &amp; certifications</p>
-            <ul>
-              <li>Applications de l'IA dans les organisations et stratégie d'entreprise <span>AXIA · 2025/26</span></li>
-              <li>Gestion de crise et évaluation stratégique des risques <span>ANT1 MediaLab · 2025/26</span></li>
-              <li>BrevetAI — Formule avancée <span>En cours</span></li>
-              <li>Suite Microsoft Office (Word, Excel, PowerPoint) <span>UNICERT · 2025</span></li>
-            </ul>
+            <p class="mini-heading">${escapeHtml(cv.labels.trainingAndCertifications)}</p>
+            <ul>${cv.training.map((item) => `<li>${escapeHtml(item.title)} <span>${escapeHtml(item.details)}</span></li>`).join('')}</ul>
           </div>
         </div>
       </div>
     </section>
 
+    ${renderProjects()}
+
     <section class="section skills-section" id="competences">
-      <div class="section-label" data-aos="fade-up"><span>04</span> Compétences</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.skillsNumber)}</span> ${escapeHtml(cv.labels.skills)}</div>
       <div class="section-main">
         <div class="section-heading" data-aos="fade-up">
-          <p class="section-kicker">Savoir-faire</p>
-          <h2>Relier les points,<br /><em>créer de l'élan.</em></h2>
+          <p class="section-kicker">${escapeHtml(cv.sections.skillsKicker)}</p>
+          <h2>${escapeHtml(cv.sections.skillsHeading)}<br /><em>${escapeHtml(cv.sections.skillsAccent)}</em></h2>
         </div>
         <div class="skills-grid" data-aos="fade-up" data-aos-delay="100">
-          <div class="skill-card"><span>01</span><h3>Pilotage stratégique</h3><p>Gestion de projets complexes &amp; suivi budgétaire</p></div>
-          <div class="skill-card"><span>02</span><h3>Coordination</h3><p>Planification multi-acteurs &amp; équipes transversales</p></div>
-          <div class="skill-card"><span>03</span><h3>Analyse &amp; mesure</h3><p>Études de marché, données, reporting et KPI</p></div>
-          <div class="skill-card"><span>04</span><h3>Outils digitaux</h3><p>Excel avancé, PowerPoint, Google Suite, IA &amp; Canva</p></div>
+          ${cv.skills.map((skill, index) => `
+            <div class="skill-card"><span>${String(index + 1).padStart(2, '0')}</span><h3>${escapeHtml(skill.title)}</h3><p>${escapeHtml(skill.details)}</p></div>
+          `).join('')}
         </div>
       </div>
     </section>
 
     <section class="section language-section" id="langues">
-      <div class="section-label" data-aos="fade-up"><span>05</span> Langues</div>
+      <div class="section-label" data-aos="fade-up"><span>${escapeHtml(cv.sections.languagesNumber)}</span> ${escapeHtml(cv.labels.languages)}</div>
       <div class="section-main language-content" data-aos="fade-up" data-aos-delay="100">
         <div class="section-heading">
-          <p class="section-kicker">Communiquer sans frontières</p>
-          <h2>À l'aise dans<br /><em>trois langues.</em></h2>
+          <p class="section-kicker">${escapeHtml(cv.sections.languagesKicker)}</p>
+          <h2>${escapeHtml(cv.sections.languagesHeading)}<br /><em>${escapeHtml(cv.sections.languagesAccent)}</em></h2>
         </div>
         <div class="language-list">
-          <div><span class="language-name">Grec</span><span class="language-level">Langue maternelle</span><span class="language-bars"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></span></div>
-          <div><span class="language-name">Anglais</span><span class="language-level">C2 · Proficiency<br />IELTS 7.5/9</span><span class="language-bars"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></span></div>
-          <div><span class="language-name">Français</span><span class="language-level">C1 · DALF<br />Niveau professionnel</span><span class="language-bars"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i></span></div>
+          ${cv.languages.map((language) => `
+            <div>
+              <span class="language-name">${escapeHtml(language.name)}</span>
+              <span class="language-level">${escapeHtml(language.level)}</span>
+              <span class="language-bars" aria-hidden="true">${Array.from({ length: 5 }, (_, index) => `<i class="${index < language.proficiency ? 'filled' : ''}"></i>`).join('')}</span>
+            </div>
+          `).join('')}
         </div>
       </div>
     </section>
 
     <footer class="contact-section" id="contact">
       <div class="footer-top" data-aos="fade-up">
-        <p class="section-kicker">06 · Contact</p>
-        <h2>Et si on faisait<br /><em>équipe ?</em></h2>
-        <p class="footer-note">Disponible pour un stage de 6 mois à partir du 1er mars 2027.</p>
-        <a class="button button-light" href="mailto:konstantinampovolou@gmail.com">Parlons de votre projet <span aria-hidden="true">↗</span></a>
+        <p class="section-kicker">${escapeHtml(cv.sections.contactNumber)} · ${escapeHtml(cv.labels.contact)}</p>
+        <h2>${escapeHtml(cv.sections.contactKicker)}<br /><em>${escapeHtml(cv.sections.contactAccent)}</em></h2>
+        <p class="footer-note">${escapeHtml(cv.sections.contactAvailability)}</p>
+        <a class="button button-light" href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.labels.contactEmailAction)} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="footer-bottom">
-        <a class="footer-email" href="mailto:konstantinampovolou@gmail.com">konstantinampovolou@gmail.com</a>
-        <a href="tel:+33651311407">+33 6 51 31 14 07</a>
-        <a href="https://www.linkedin.com/in/konstantina-bovolou" target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
-        <span class="copyright">© Konstantina Bovolou · 2026</span>
+        <a class="footer-email" href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.contact.email)}</a>
+        <a href="tel:${escapeHtml(cv.contact.phoneLink)}">${escapeHtml(cv.contact.phone)}</a>
+        <a href="${escapeHtml(cv.contact.linkedin)}" target="_blank" rel="noreferrer">${escapeHtml(cv.contact.linkedinLabel)} <span aria-hidden="true">↗</span></a>
+        <span class="copyright">${escapeHtml(cv.labels.copyright)}</span>
       </div>
     </footer>
   </main>
+  ${renderPrintResume()}
 `
+
+document.querySelector('.print-button').addEventListener('click', () => window.print())
 
 AOS.init({
   duration: 650,
