@@ -5,6 +5,8 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 export default defineConfig({
   plugins: [tailwindcss(), viteSingleFile()],
   build: {
+    outDir: 'docs',
+    emptyOutDir: true,
     assetsInlineLimit: 100000000,
   },
 })
