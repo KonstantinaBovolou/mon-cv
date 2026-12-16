@@ -1,6 +1,7 @@
 import './style.css'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
+import photo from './assets/photo.jpg'
 
 document.querySelector('#app').innerHTML = `
   <main class="min-h-screen">
@@ -18,7 +19,7 @@ document.querySelector('#app').innerHTML = `
       <div class="hero-copy" data-aos="fade-up">
         <p class="eyebrow"><span class="status-dot"></span> À la recherche d'un stage · 6 mois</p>
         <div class="hero-identity">
-          <img class="portrait" src="/photo.jpg" alt="Portrait de Konstantina Bovolou" width="144" height="144" fetchpriority="high" />
+          <img class="portrait" src="${photo}" alt="Portrait de Konstantina Bovolou" width="144" height="144" fetchpriority="high" />
           <h1>Konstantina<br /><span>Bovolou</span></h1>
         </div>
         <p class="hero-title">Stratégie &amp; management<br class="desktop-break" /> à l'international</p>
