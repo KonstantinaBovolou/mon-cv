@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter'
 import './style.css'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
@@ -12,6 +13,10 @@ const app = document.querySelector('#app')
 if (!app) {
   throw new Error('Application root #app is missing from index.html')
 }
+
+const linkedinUrl = /^https:\/\/(?:www\.)?linkedin\.com(?:\/|$)/i.test(cv.contact.linkedin)
+  ? cv.contact.linkedin
+  : '#contact'
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;',
@@ -91,7 +96,7 @@ const renderPrintResume = () => `
           <ul class="print-contact-list">
             <li><a href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.contact.email)}</a></li>
             <li><a href="tel:${escapeHtml(cv.contact.phoneLink)}">${escapeHtml(cv.contact.phone)}</a></li>
-            <li><a href="${escapeHtml(cv.contact.linkedin)}">${escapeHtml(cv.contact.linkedinLabel)}</a></li>
+            <li><a href="${escapeHtml(linkedinUrl)}">${escapeHtml(cv.contact.linkedinLabel)}</a></li>
           </ul>
         </section>
         <section class="print-block">
@@ -279,8 +284,9 @@ app.innerHTML = `
       <div class="footer-bottom">
         <a class="footer-email" href="mailto:${escapeHtml(cv.contact.email)}">${escapeHtml(cv.contact.email)}</a>
         <a href="tel:${escapeHtml(cv.contact.phoneLink)}">${escapeHtml(cv.contact.phone)}</a>
-        <a href="${escapeHtml(cv.contact.linkedin)}" target="_blank" rel="noreferrer">${escapeHtml(cv.contact.linkedinLabel)} <span aria-hidden="true">↗</span></a>
+        <a href="${escapeHtml(linkedinUrl)}" target="_blank" rel="noreferrer">${escapeHtml(cv.contact.linkedinLabel)} <span aria-hidden="true">↗</span></a>
         <span class="copyright">${escapeHtml(cv.labels.copyright)}</span>
+        <a href="/mentions-legales.html">${escapeHtml(cv.labels.legalLink)}</a>
       </div>
     </footer>
   </main>

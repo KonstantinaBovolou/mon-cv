@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EFE4DC">
+  <title>Mentions légales</title>
+  <style>
+    :root { font: 16px/1.7 "Segoe UI", Arial, sans-serif; color: #3E2723; background: #EFE4DC; --ink: #3E2723; --muted: #624E49; --accent: #A4243B; --burgundy: #7B1E2B; --copper: #B87D5B; --paper: #EFE4DC; --line: #DDCEC5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    header { padding: 20px max(24px, calc((100% - 1000px) / 2)); background: var(--ink); color: var(--paper); }
+    header a { color: inherit; text-decoration-color: var(--copper); text-underline-offset: 4px; }
+    main { width: min(800px, calc(100% - 40px)); margin: 70px auto; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 12px 0 28px; color: var(--ink); font: 400 clamp(42px, 7vw, 66px)/1 Georgia, serif; letter-spacing: -.05em; }
+    h2 { margin: 28px 0 6px; color: var(--burgundy); font: 500 21px/1.25 Georgia, serif; }
+    p { margin: 8px 0; color: var(--muted); }
+    a { color: var(--accent); }
+    .note { margin-top: 30px; padding: 16px 18px; border-left: 3px solid var(--copper); background: #F8F3EF; }
+    @media (max-width: 520px) { main { margin: 42px auto; } }
+  </style>
+</head>
+<body>
+  <header><a href="../index.html">← Retour au CV</a></header>
+  <main>
+    <p class="eyebrow">Informations du site</p>
+    <h1>Mentions légales</h1>
+    <h2>Édition du site</h2>
+    <p>Site personnel de <span id="editor-name">la personne éditrice du CV</span>.</p>
+    <p>Contact : <a id="editor-email" href="./index.html#contact">coordonnées indiquées sur le CV</a></p>
+    <h2>Hébergement</h2>
+    <p>Le site est constitué de fichiers statiques. Le nom et les coordonnées de l’hébergeur devront être indiqués ici lors de la mise en ligne.</p>
+    <h2>Données personnelles</h2>
+    <p>Le site ne comporte ni formulaire de collecte, ni compte utilisateur, ni outil de mesure d’audience. Les coordonnées figurant sur le CV sont publiées pour permettre une prise de contact. L’hébergeur peut traiter des journaux techniques selon ses propres conditions.</p>
+    <h2>Cookies</h2>
+    <p>Aucun cookie de suivi n’est déposé par le site.</p>
+    <p class="note">Les informations relatives à l’hébergeur sont à compléter avant toute publication, selon le prestataire choisi.</p>
+  </main>
+  <script>
+    (async () => {
+      try {
+        const response = await fetch('./index.html');
+        if (!response.ok) throw new Error('Le CV source n’est pas accessible.');
+        const html = await response.text();
+        const match = html.match(/<script\b(?=[^>]*\bid=["']cv-data["'])[^>]*>([\s\S]*?)<\/script\s*>/i);
+        if (!match) throw new Error('Les données du CV sont introuvables.');
+        const data = JSON.parse(match[1]);
+        const name = [data.identity.firstName, data.identity.lastName].filter(Boolean).join(' ');
+        const email = data.contact.email;
+        if (name) document.getElementById('editor-name').textContent = name;
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          const link = document.getElementById('editor-email');
+          link.href = `mailto:${email}`;
+          link.textContent = email;
+        }
+      } catch {
+        document.getElementById('editor-name').textContent = 'la personne éditrice du site';
+      }
+    })();
+  </script>
+</body>
+</html>
