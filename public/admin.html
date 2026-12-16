@@ -74,6 +74,8 @@
     .preview-item ul { margin: 3px 0 0; padding-left: 17px; }
     .preview-chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .preview-chip { padding: 3px 7px; background: #F2E5DE; color: #7B1E2B; font-size: 10px; }
+    .preview-language { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+    .preview-language select { border: 1px solid #DDCEC5; padding: 4px 6px; background: #fffaf7; color: #3E2723; font: inherit; }
     .hidden-input { display: none; }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -118,7 +120,12 @@
     <aside class="panel">
       <div class="panel-heading">
         <h2>Aperçu du brouillon</h2>
-        <p>Mis à jour en direct</p>
+        <label class="preview-language">Langue
+          <select id="preview-language" aria-label="Langue de l’aperçu">
+            <option value="fr">FR</option>
+            <option value="en">EN</option>
+          </select>
+        </label>
       </div>
       <div id="preview" class="preview"></div>
     </aside>
@@ -131,11 +138,13 @@
       const fieldNames = {
         meta: 'Métadonnées', labels: 'Libellés', identity: 'Identité et profil',
         navigation: 'Menu et liens', sections: 'Titres et repères des sections',
+        translations: 'Traductions', en: 'Version anglaise',
         experiences: 'Expériences professionnelles', education: 'Formation',
         training: 'Séminaires et certifications', projects: 'Projets',
         skills: 'Compétences du site', printSkills: 'Compétences imprimées',
         tools: 'Outils', languages: 'Langues', contact: 'Coordonnées',
         language: 'Langue du site', title: 'Titre', description: 'Description',
+        siteUrl: 'Adresse publique du site (URL)',
         themeColor: 'Couleur du navigateur', monogram: 'Monogramme',
         brandMark: 'Signe du monogramme', firstName: 'Prénom', lastName: 'Nom',
         imageAlt: 'Texte alternatif de la photo', photo: 'Photo', availability: 'Disponibilité',
@@ -168,12 +177,17 @@
         heroMarkLine1: 'Texte décoratif, ligne 1', heroMarkLine2: 'Texte décoratif, ligne 2',
         trainingAndCertifications: 'Séminaires et certifications', copyright: 'Pied de page',
         printSkills: 'Compétence imprimée', printProfile: 'Profil imprimé',
-        legalLink: 'Lien vers les mentions légales'
+        legalLink: 'Lien vers les mentions légales',
+        switchToEnglish: 'Action de passage en anglais',
+        switchToFrench: 'Action de passage en français',
+        siteQrLabel: 'Texte du QR code',
+        siteQrUnavailable: 'Message lorsque le QR code est indisponible'
       };
 
       const status = document.getElementById('status');
       const editorRoot = document.getElementById('editor');
       const previewRoot = document.getElementById('preview');
+      const previewLanguage = document.getElementById('preview-language');
       const sourceFile = document.getElementById('index-file');
       const jsonFile = document.getElementById('json-file');
       let sourceHtml = '';
@@ -240,6 +254,14 @@
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate.contact.email)) {
           throw new Error('L’adresse e-mail n’est pas valide.');
         }
+        if (candidate.siteUrl.trim()) {
+          try {
+            const siteUrl = new URL(candidate.siteUrl);
+            if (!['http:', 'https:'].includes(siteUrl.protocol)) throw new Error();
+          } catch {
+            throw new Error('L’adresse publique du site doit commencer par http:// ou https://.');
+          }
+        }
         if (candidate.languages.some((language) => !Number.isInteger(language.proficiency) || language.proficiency < 0 || language.proficiency > 5)) {
           throw new Error('Les niveaux de langue doivent être compris entre 0 et 5.');
         }
@@ -293,7 +315,7 @@
           input.rows = Math.min(6, Math.max(3, Math.ceil(value.length / 90)));
         } else {
           input = element('input');
-          input.type = 'text';
+          input.type = key === 'siteUrl' ? 'url' : 'text';
           input.value = String(value ?? '');
         }
         input.id = id;
@@ -351,7 +373,8 @@
         if (Array.isArray(value)) return createArray(value, path, key);
         if (value && typeof value === 'object') {
           const group = element('details', undefined, `editor-group${root ? '' : ' nested-group'}`);
-          group.open = root && ['identity', 'contact', 'experiences', 'education', 'projects'].includes(key);
+          group.open = (root && ['identity', 'contact', 'experiences', 'education', 'projects', 'translations'].includes(key))
+            || key === 'en';
           group.append(element('summary', displayName(key)));
           Object.entries(value).forEach(([childKey, childValue]) => {
             group.append(createNode(childValue, path.concat(childKey), childKey));
@@ -380,29 +403,48 @@
         return section;
       }
 
+      function localizedData(source, locale) {
+        if (locale !== 'en') return source;
+        const translation = source.translations && source.translations.en;
+        if (!translation) return source;
+        const merge = (base, translated) => {
+          if (Array.isArray(translated)) return translated;
+          if (translated && typeof translated === 'object') {
+            const result = { ...base };
+            Object.entries(translated).forEach(([key, value]) => {
+              result[key] = merge(base && base[key], value);
+            });
+            return result;
+          }
+          return translated === undefined ? base : translated;
+        };
+        return merge(source, translation);
+      }
+
       function renderPreview() {
         previewRoot.replaceChildren();
+        const previewData = localizedData(data, previewLanguage.value);
         const header = element('header', undefined, 'preview-header');
         const photo = element('img', undefined, 'preview-photo');
-        photo.src = data.identity.photo;
-        photo.alt = data.identity.imageAlt;
+        photo.src = previewData.identity.photo;
+        photo.alt = previewData.identity.imageAlt;
         const identity = element('div');
         identity.append(
-          element('h3', `${data.identity.firstName} ${data.identity.lastName}`),
-          element('p', data.identity.titleLines.join(' · ')),
-          element('p', data.identity.availability)
+          element('h3', `${previewData.identity.firstName} ${previewData.identity.lastName}`),
+          element('p', previewData.identity.titleLines.join(' · ')),
+          element('p', previewData.identity.availability)
         );
         header.append(photo, identity);
         previewRoot.append(header);
 
-        const profile = previewSection(data.labels.profile);
-        profile.append(element('p', data.identity.summary));
+        const profile = previewSection(previewData.labels.profile);
+        profile.append(element('p', previewData.identity.summary));
 
-        const contacts = previewSection(data.labels.contact);
-        appendPreviewList(contacts, [data.contact.email, data.contact.phone, data.contact.linkedin]);
+        const contacts = previewSection(previewData.labels.contact);
+        appendPreviewList(contacts, [previewData.contact.email, previewData.contact.phone, previewData.contact.linkedin]);
 
-        const experiences = previewSection(data.labels.experience);
-        data.experiences.forEach((item) => {
+        const experiences = previewSection(previewData.labels.experience);
+        previewData.experiences.forEach((item) => {
           const article = element('article', undefined, 'preview-item');
           article.append(element('h5', item.title), element('p', `${item.dates} · ${item.location}`));
           if (item.organization) article.append(element('p', item.organization));
@@ -410,18 +452,18 @@
           experiences.append(article);
         });
 
-        const education = previewSection(data.labels.education);
-        data.education.forEach((item) => {
+        const education = previewSection(previewData.labels.education);
+        previewData.education.forEach((item) => {
           const article = element('article', undefined, 'preview-item');
           article.append(element('h5', item.title), element('p', `${item.dates} · ${item.institution}`));
           education.append(article);
         });
-        education.append(element('h5', data.labels.trainingAndCertifications));
-        appendPreviewList(education, data.training.map((item) => `${item.title} · ${item.details}`));
+        education.append(element('h5', previewData.labels.trainingAndCertifications));
+        appendPreviewList(education, previewData.training.map((item) => `${item.title} · ${item.details}`));
 
-        if (data.projects.length) {
-          const projects = previewSection(data.labels.projects);
-          data.projects.forEach((item) => {
+        if (previewData.projects.length) {
+          const projects = previewSection(previewData.labels.projects);
+          previewData.projects.forEach((item) => {
             const article = element('article', undefined, 'preview-item');
             article.append(element('h5', item.title), element('p', item.context));
             appendPreviewList(article, item.details);
@@ -429,19 +471,19 @@
           });
         }
 
-        const skills = previewSection(data.labels.skills);
-        data.skills.forEach((item) => {
+        const skills = previewSection(previewData.labels.skills);
+        previewData.skills.forEach((item) => {
           const article = element('article', undefined, 'preview-item');
           article.append(element('h5', item.title), element('p', item.details));
           skills.append(article);
         });
 
-        const languages = previewSection(data.labels.languages);
-        appendPreviewList(languages, data.languages.map((item) => `${item.name} · ${item.level}`));
+        const languages = previewSection(previewData.labels.languages);
+        appendPreviewList(languages, previewData.languages.map((item) => `${item.name} · ${item.level}`));
 
-        const tools = previewSection(data.labels.tools);
+        const tools = previewSection(previewData.labels.tools);
         const chips = element('div', undefined, 'preview-chips');
-        data.tools.forEach((item) => chips.append(element('span', item, 'preview-chip')));
+        previewData.tools.forEach((item) => chips.append(element('span', item, 'preview-chip')));
         tools.append(chips);
       }
 
@@ -461,6 +503,8 @@
         renderPreview();
         saveDraft();
       }
+
+      previewLanguage.addEventListener('change', renderPreview);
 
       function restoreDraft() {
         draftWarning = '';

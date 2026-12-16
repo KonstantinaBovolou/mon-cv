@@ -4,6 +4,7 @@ import AOS from 'aos'
 import 'aos/dist/aos.css'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import QRCode from 'qrcode'
 import {
   BriefcaseBusiness,
   createIcons,
@@ -24,7 +25,32 @@ if (!dataElement) {
   throw new Error('CV data block #cv-data is missing from index.html')
 }
 
-const cv = JSON.parse(dataElement.textContent)
+const cvData = JSON.parse(dataElement.textContent)
+const getInitialLanguage = () => {
+  const queryLanguage = new URLSearchParams(window.location.search).get('lang')
+  if (queryLanguage === 'fr' || queryLanguage === 'en') return queryLanguage
+  try {
+    return window.localStorage.getItem('konstantina-cv-language') === 'en' ? 'en' : 'fr'
+  } catch (error) {
+    console.warn('Unable to read the saved CV language preference.', error)
+    return 'fr'
+  }
+}
+const language = getInitialLanguage()
+
+const mergeTranslation = (base, translation) => {
+  if (Array.isArray(translation)) return translation
+  if (translation && typeof translation === 'object') {
+    const result = { ...base }
+    Object.entries(translation).forEach(([key, value]) => {
+      result[key] = mergeTranslation(base?.[key], value)
+    })
+    return result
+  }
+  return translation === undefined ? base : translation
+}
+
+const cv = mergeTranslation(cvData, language === 'en' ? cvData.translations?.en : {})
 const app = document.querySelector('#app')
 if (!app) {
   throw new Error('Application root #app is missing from index.html')
@@ -117,6 +143,10 @@ const renderPrintResume = () => `
             <li><a href="tel:${escapeHtml(cv.contact.phoneLink)}">${icon('phone', 'contact-icon')}${escapeHtml(cv.contact.phone)}</a></li>
             <li><a href="${escapeHtml(linkedinUrl)}">${icon('link', 'contact-icon')}${escapeHtml(cv.contact.linkedinLabel)}</a></li>
           </ul>
+          <div class="print-site-qr">
+            <img class="site-qr-image" data-site-qr hidden alt="${escapeHtml(cv.labels.siteQrLabel)}" />
+            <p data-site-qr-message>${escapeHtml(cv.labels.siteQrUnavailable)}</p>
+          </div>
         </section>
         <section class="print-block">
           <h2>${icon('lightbulb')}${escapeHtml(cv.labels.skills)}</h2>
@@ -188,6 +218,9 @@ app.innerHTML = `
       <nav aria-label="${escapeHtml(cv.labels.navigationAria)}">
         ${renderNavigation()}
       </nav>
+      <button class="language-toggle" type="button" aria-label="${escapeHtml(language === 'fr' ? cv.labels.switchToEnglish : cv.labels.switchToFrench)}">
+        <span class="${language === 'fr' ? 'is-current' : ''}">FR</span><span aria-hidden="true"> / </span><span class="${language === 'en' ? 'is-current' : ''}">EN</span>
+      </button>
       <button class="print-button" type="button" aria-label="${escapeHtml(cv.labels.printAria)}">
         <span class="print-label">${escapeHtml(cv.labels.print)}</span>
         <span class="print-short">${escapeHtml(cv.labels.printShort)}</span>
@@ -302,6 +335,10 @@ app.innerHTML = `
         <h2>${escapeHtml(cv.sections.contactKicker)}<br /><em>${escapeHtml(cv.sections.contactAccent)}</em></h2>
         <p class="footer-note">${escapeHtml(cv.sections.contactAvailability)}</p>
         <a class="button button-light" href="mailto:${escapeHtml(cv.contact.email)}"><span class="button-label">${icon('mail', 'contact-icon')}${escapeHtml(cv.labels.contactEmailAction)}</span><span aria-hidden="true">↗</span></a>
+        <div class="site-qr site-qr-screen">
+          <img class="site-qr-image" data-site-qr hidden alt="${escapeHtml(cv.labels.siteQrLabel)}" />
+          <p data-site-qr-message>${escapeHtml(cv.labels.siteQrUnavailable)}</p>
+        </div>
       </div>
       <div class="footer-bottom">
         <a class="footer-email" href="mailto:${escapeHtml(cv.contact.email)}">${icon('mail', 'contact-icon')}${escapeHtml(cv.contact.email)}</a>
@@ -336,6 +373,62 @@ document.querySelectorAll('.section-icon, .contact-icon').forEach((iconElement) 
 })
 
 document.querySelector('.print-button').addEventListener('click', () => window.print())
+
+document.querySelector('.language-toggle').addEventListener('click', () => {
+  const nextLanguage = language === 'fr' ? 'en' : 'fr'
+  try {
+    window.localStorage.setItem('konstantina-cv-language', nextLanguage)
+    window.location.reload()
+  } catch (error) {
+    console.warn('Unable to save the CV language preference; using the URL instead.', error)
+    const url = new URL(window.location.href)
+    url.searchParams.set('lang', nextLanguage)
+    window.location.assign(url.href)
+  }
+})
+
+const qrImages = document.querySelectorAll('[data-site-qr]')
+const qrMessages = document.querySelectorAll('[data-site-qr-message]')
+try {
+  const configuredUrl = String(cv.siteUrl || '').trim()
+  const currentSiteUrl = ['http:', 'https:'].includes(window.location.protocol)
+    ? `${window.location.origin}${window.location.pathname}`
+    : ''
+  const qrTargetUrl = configuredUrl || currentSiteUrl
+  if (!qrTargetUrl) throw new Error('No public site URL is available for the QR code.')
+  const parsedQrUrl = new URL(qrTargetUrl)
+  if (!['http:', 'https:'].includes(parsedQrUrl.protocol)) {
+    throw new Error('The site URL for the QR code must use HTTP or HTTPS.')
+  }
+
+  QRCode.toDataURL(parsedQrUrl.href, {
+    errorCorrectionLevel: 'M',
+    margin: 1,
+    width: 180,
+    color: {
+      dark: getComputedStyle(document.documentElement).getPropertyValue('--color-burgundy').trim(),
+      light: getComputedStyle(document.documentElement).getPropertyValue('--color-white').trim(),
+    },
+  }).then((qrDataUrl) => {
+    qrImages.forEach((image) => {
+      image.src = qrDataUrl
+      image.hidden = false
+    })
+    qrMessages.forEach((message) => {
+      message.textContent = cv.labels.siteQrLabel
+    })
+  }).catch((error) => {
+    console.error('Unable to generate the CV site QR code.', error)
+    qrMessages.forEach((message) => {
+      message.textContent = cv.labels.siteQrUnavailable
+    })
+  })
+} catch (error) {
+  if (cv.siteUrl) console.error('The CV site URL is invalid for QR generation.', error)
+  qrMessages.forEach((message) => {
+    message.textContent = cv.labels.siteQrUnavailable
+  })
+}
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

@@ -82,6 +82,8 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
 .site-header nav a:hover { color: var(--accent); }
 .site-header nav .nav-contact { color: var(--ink); font-weight: 600; }
 .nav-contact span { color: var(--accent); margin-left: 5px; }
+.language-toggle { flex: 0 0 auto; padding: 8px 4px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 10px; cursor: pointer; white-space: nowrap; }
+.language-toggle .is-current { color: var(--accent); font-weight: 700; }
 .print-button { flex: 0 0 auto; min-height: 38px; padding: 0 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease; }
 .print-button:hover { background: var(--accent); border-color: var(--accent); }
 .print-short { display: none; }
@@ -207,11 +209,15 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
 .project-card li::marker { color: var(--accent); }
 
 .contact-section { padding: 90px max(48px, calc((100% - 1200px) / 2)) 0; background: var(--burgundy); color: var(--paper); }
-.footer-top { padding: 15px 0 75px; }
+.footer-top { position: relative; padding: 15px 0 75px; }
 .footer-top .section-kicker { color: var(--color-blush); }
 .footer-top h2 { font-size: clamp(55px, 8vw, 93px); }
 .footer-top h2 em { color: var(--color-copper-bright); }
 .footer-note { margin: 22px 0 25px; color: var(--color-blush); font-size: 12px; }
+.site-qr-screen { position: absolute; right: 0; bottom: 76px; display: flex; align-items: center; gap: 12px; max-width: 235px; color: var(--color-blush); }
+.site-qr-image { width: 82px; height: 82px; flex: 0 0 auto; padding: 5px; background: var(--color-white); }
+.site-qr-image[hidden] { display: none; }
+.site-qr-screen p { margin: 0; font-size: 10px; line-height: 1.5; }
 .button-label { display: inline-flex; align-items: center; gap: 8px; }
 .button-light { background: var(--paper); color: var(--ink); }
 .button-light:hover { background: var(--color-copper-bright); color: var(--ink); }
@@ -314,6 +320,8 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
   .project-grid { grid-template-columns: 1fr; }
   .project-card { min-height: 0; padding: 20px; }
   .contact-section { padding: 72px 22px 0; }
+  .site-qr-screen { position: static; max-width: 300px; margin-top: 24px; }
+  .site-qr-image { width: 74px; height: 74px; }
   .footer-bottom { padding: 20px 0; flex-wrap: wrap; justify-content: flex-start; }
   .footer-email { flex-basis: 100%; }
 }
@@ -322,6 +330,7 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
   .site-header, .hero, .section { width: calc(100% - 36px); }
   .site-header { width: calc(100% - 24px); gap: 8px; padding: 0 6px; }
   .site-header nav { gap: 12px; font-size: 9px; }
+  .language-toggle { padding-right: 1px; padding-left: 1px; font-size: 9px; }
   .print-label { display: none; }
   .print-short { display: inline; }
   .hero { min-height: 575px; grid-template-columns: 1fr; padding-top: 70px; }
@@ -356,6 +365,12 @@ button, a { -webkit-tap-highlight-color: var(--color-transparent); }
   .language-bars { gap: 3px; }
   .language-bars i { width: 10px; height: 4px; }
   .footer-top h2 { font-size: 62px; }
+}
+
+@media print {
+  .print-site-qr { display: flex; align-items: center; gap: 2mm; margin-top: 1.5mm; }
+  .print-site-qr .site-qr-image { width: 18mm; height: 18mm; padding: 1mm; }
+  .print-site-qr p { margin: 0; color: var(--color-print-muted); font-size: 7.5pt; }
 }
 
 @media (prefers-reduced-motion: reduce) {
