@@ -2,6 +2,8 @@ import '@fontsource-variable/inter'
 import './style.css'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 const dataElement = document.querySelector('#cv-data')
 if (!dataElement) {
@@ -217,7 +219,10 @@ app.innerHTML = `
           <p class="section-kicker">${escapeHtml(cv.sections.experienceKicker)}</p>
           <h2>${escapeHtml(cv.sections.experienceHeading)}<br /><em>${escapeHtml(cv.sections.experienceAccent)}</em></h2>
         </div>
-        <div class="timeline">${cv.experiences.map(renderExperience).join('')}</div>
+        <div class="timeline">
+          <span class="timeline-progress" aria-hidden="true"></span>
+          ${cv.experiences.map(renderExperience).join('')}
+        </div>
       </div>
     </section>
 
@@ -295,10 +300,51 @@ app.innerHTML = `
 
 document.querySelector('.print-button').addEventListener('click', () => window.print())
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 AOS.init({
   duration: 650,
   easing: 'ease-out-cubic',
   once: true,
   offset: 48,
-  disable: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  disable: prefersReducedMotion,
 })
+
+if (!prefersReducedMotion) {
+  gsap.registerPlugin(ScrollTrigger)
+
+  gsap.timeline({ defaults: { ease: 'power2.out', duration: 0.55 } })
+    .fromTo('.hero h1', { y: 18, autoAlpha: 0.45 }, { y: 0, autoAlpha: 1, clearProps: 'transform,opacity' })
+    .fromTo('.hero-title', { y: 12, autoAlpha: 0.45 }, { y: 0, autoAlpha: 1, clearProps: 'transform,opacity' }, '-=0.32')
+
+  const timeline = document.querySelector('.timeline')
+  const timelineProgress = document.querySelector('.timeline-progress')
+  if (timeline && timelineProgress) {
+    gsap.fromTo(timelineProgress, { scaleY: 0 }, {
+      scaleY: 1,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: timeline,
+        start: 'top 82%',
+        end: 'bottom 76%',
+        scrub: 0.3,
+      },
+    })
+  }
+
+  const languageSection = document.querySelector('.language-section')
+  const languageBars = gsap.utils.toArray('.language-bars i.filled')
+  if (languageSection && languageBars.length) {
+    gsap.fromTo(languageBars, { scaleX: 0 }, {
+      scaleX: 1,
+      duration: 0.38,
+      ease: 'power2.out',
+      stagger: 0.04,
+      scrollTrigger: {
+        trigger: languageSection,
+        start: 'top 80%',
+        once: true,
+      },
+    })
+  }
+}
