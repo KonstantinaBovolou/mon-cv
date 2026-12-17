@@ -27,15 +27,14 @@
     <p class="eyebrow">Informations du site</p>
     <h1>Mentions légales</h1>
     <h2>Édition du site</h2>
-    <p>Site personnel de <span id="editor-name">la personne éditrice du CV</span>.</p>
-    <p>Contact : <a id="editor-email" href="./index.html#contact">coordonnées indiquées sur le CV</a></p>
+    <p>Site personnel de <span id="editor-name">Konstantina Bovolou</span>.</p>
+    <p>Contact : <a id="editor-email" href="mailto:konstantinampovolou@gmail.com">konstantinampovolou@gmail.com</a></p>
     <h2>Hébergement</h2>
-    <p>Le site est constitué de fichiers statiques. Le nom et les coordonnées de l’hébergeur devront être indiqués ici lors de la mise en ligne.</p>
+    <p>GitHub, Inc.<br>88 Colin P. Kelly Jr. Street<br>San Francisco, CA 94107, USA<br><a href="https://github.com">https://github.com</a></p>
     <h2>Données personnelles</h2>
     <p>Le site ne comporte ni formulaire de collecte, ni compte utilisateur, ni outil de mesure d’audience. Les coordonnées figurant sur le CV sont publiées pour permettre une prise de contact. L’hébergeur peut traiter des journaux techniques selon ses propres conditions.</p>
     <h2>Cookies</h2>
     <p>Aucun cookie de suivi n’est déposé par le site.</p>
-    <p class="note">Les informations relatives à l’hébergeur sont à compléter avant toute publication, selon le prestataire choisi.</p>
   </main>
   <script>
     (async () => {
@@ -54,8 +53,8 @@
           link.href = `mailto:${email}`;
           link.textContent = email;
         }
-      } catch {
-        document.getElementById('editor-name').textContent = 'la personne éditrice du site';
+      } catch (error) {
+        console.error('Impossible de charger les coordonnées depuis le CV.', error);
       }
     })();
   </script>
